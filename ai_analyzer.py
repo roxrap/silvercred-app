@@ -29,7 +29,13 @@ def _etiqueta_tipo_documento(tipo, indice=None, total=1):
     return f"[{base}]"
 
 
-def analizar_credito_con_fallback(api_key, files_dict, tipo_operacion, nombre_cliente):
+def analizar_credito_con_fallback(
+    api_key,
+    files_dict,
+    tipo_operacion,
+    nombre_cliente,
+    informe_credixsa_texto="",
+):
     local_client = genai.Client(api_key=api_key)
     # Usamos gemini-2.5-flash como modelo principal por su velocidad y estabilidad
     modelos_a_probar = ["gemini-2.5-flash", "gemini-3.8-flash"]
@@ -55,11 +61,16 @@ def analizar_credito_con_fallback(api_key, files_dict, tipo_operacion, nombre_cl
                     contents_list.append(etiqueta)
                     contents_list.append(g_file)
 
-            # 2. Obtener el prompt estructurado desde prompts.py
+            # 2. Si viene el informe automático de Credixsa por Web Service, lo agregamos como texto estructurado
+            if informe_credixsa_texto and informe_credixsa_texto.strip():
+                contents_list.append("[Reporte Credixsa - Consulta Automática Web Service]")
+                contents_list.append(informe_credixsa_texto.strip())
+
+            # 3. Obtener el prompt estructurado desde prompts.py
             prompt_texto = obtener_prompt_credito(tipo_operacion, nombre_cliente)
             contents_list.append(prompt_texto)
 
-            # 3. Probar con los modelos disponibles
+            # 4. Probar con los modelos disponibles
             for modelo in modelos_a_probar:
                 try:
                     inicio_modelo = time.time()
